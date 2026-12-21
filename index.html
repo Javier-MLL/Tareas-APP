@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Tareas</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4CAF50">
+    <style>
+        body { font-family: Arial; margin: 0; padding: 120px 0 0 0; background: #f9f9f9; }
+        .fixed-top { position: fixed; top: 0; left: 0; width: 100%; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 100; }
+        header { background: #4CAF50; color: white; padding: 12px; font-size: 18px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
+        .gold-counter { background: #FFD700; color: #333; padding: 5px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .gold-icon { width: 18px; height: 18px; }
+        .gold-icon-inline { width: 14px; height: 14px; vertical-align: middle; margin-right: 2px; }
+        .tabs { display: flex; background: #e0e0e0; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: none; font-size: 16px; font-weight: bold; color: #666; cursor: pointer; }
+        .tab-btn.active { color: #4CAF50; border-bottom: 3px solid #4CAF50; background: #f5f5f5; }
+        .panel { display: none; padding: 10px; }
+        .panel.active { display: block; }
+        .action-btn { display: block; width: 90%; margin: 15px auto; padding: 14px; background: #4CAF50; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; text-align: center; }
+        .action-btn.reward-color { background: #FF9800; }
+        ul { list-style: none; padding: 0; margin: 0; }
+        li { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid #eee; background: white; gap: 10px; }
+        .item-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .item-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        .item-text { color: #333; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: bold; }
+        .edit-inline-btn { background: none; border: none; font-size: 16px; cursor: pointer; padding: 0 5px; opacity: 0.7; }
+        .item-subtext { color: #888; font-size: 12px; margin-top: 4px; font-weight: bold; }
+        .reward-price { color: #FF9800; }
+        .task-reward { color: #4CAF50; }
+        .completed { background: #f1f1f1; opacity: 0.6; }
+        .completed .item-text, .completed .item-subtext { text-decoration: line-through; color: #bbb; }
+        .tick-box { width: 24px; height: 24px; border: 2px solid #4CAF50; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+        .tick-box.checked-box { background: #4CAF50; }
+        .tick-box.checked-box::after { content: "✓"; color: white; padding-left: 5px; font-weight: bold; }
+        .reward-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .btn-action { border: none; padding: 8px 14px; border-radius: 6px; font-weight: bold; color: white; cursor: pointer; font-size: 13px; white-space: nowrap; }
+        .btn-claim { background: #4CAF50; }
+        .btn-delete { background: #ff5252; padding: 8px 12px; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 200; }
+        .modal-content { background: white; padding: 25px; border-radius: 15px; width: 80%; max-width: 320px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 10px; margin: 8px 0 16px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; }
+        .btn-save { background: #4CAF50; color: white; }
+        .btn-save.reward-color { background: #FF9800; }
+        .btn-cancel { background: #bbb; color: white; }
+        .alert-btn { background: #4CAF50; color: white; border: none; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .alert-btn.error-color { background: #ff5252; }
+    </style>
+</head>
+<body>
+    <div class="fixed-top"><header><span>Mi App Personal 🎯</span><div class="gold-counter"><img class="gold-icon" src="https://flaticon.com" alt="m"><span id="goldAmount">0</span></div></header>
+    <div class="tabs"><button id="btnTabTasks" class="tab-btn active" onclick="switchTab('tasks')">📋 Tareas</button><button id="btnTabRewards" class="tab-btn" onclick="switchTab('rewards')">🎁 Premios</button></div></div>
+    <div id="panelTasks" class="panel active"><button class="action-btn" onclick="openModal('taskModal')">+ Nueva Tarea</button><ul id="taskList"></ul></div>
+    <div id="panelRewards" class="panel"><button class="action-btn reward-color" onclick="openModal('rewardModal')">+ Nuevo Premio</button><ul id="rewardList"></ul></div>
+    <div id="taskModal" class="modal"><div class="modal-content"><h3 id="taskModalTitle">Nueva tarea</h3><label>¿Qué hacer?</label><input type="text" id="taskInput" placeholder="Ej: Estudiar código"><label>Fecha de entrega</label><input type="date" id="dateInput"><label>Monedas de recompensa</label><input type="number" id="taskGoldInput" min="0" value="10"><div class="modal-buttons"><button class="btn btn-cancel" onclick="closeModal('taskModal')">X</button><button class="btn btn-save" onclick="addTask()">Guardar</button></div></div></div>
+    <div id="rewardModal" class="modal"><div class="modal-content"><h3 id="rewardModalTitle">Nuevo Premio</h3><label>¿Premio?</label><input type="text" id="rewardInput" placeholder="Ej: 1 hora de juego"><label>Precio (Monedas)</label><input type="number" id="rewardPriceInput" min="0" value="0"><div class="modal-buttons"><button class="btn btn-cancel" onclick="closeModal('rewardModal')">X</button><button class="btn btn-save reward-color" onclick="addReward()">Guardar</button></div></div></div>
+    <div id="customAlertModal" class="modal" style="z-index:300;"><div class="modal-content" style="text-align:center"><h3><div id="alertTitle"></div></h3><p><div id="alertBody"></div></p><button id="alertButton" class="alert-btn" onclick="closeAlertModal()">OK</button></div></div>
+    <script>
+        let gold=parseInt(localStorage.getItem("gold"))||0,editIndex=-1;
+        document.addEventListener("DOMContentLoaded",()=>{updateGoldDisplay();renderTasks();renderRewards()});
+        function updateGoldDisplay(){document.getElementById("goldAmount").innerText=gold;localStorage.setItem("gold",gold)}
+        function switchTab(t){
+            document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+            if(t==='tasks'){document.getElementById('btnTabTasks').classList.add('active');document.getElementById('panelTasks').classList.add('active')}
+            else{document.getElementById('btnTabRewards').classList.add('active');document.getElementById('panelRewards').classList.add('active')}
+        }
+        function openModal(id){editIndex=-1;document.getElementById("taskModalTitle").innerText="Nueva tarea";document.getElementById("rewardModalTitle").innerText="Nuevo Premio";document.getElementById(id).style.display="flex"}
+        function closeModal(id){document.getElementById(id).style.display="none";document.getElementById("taskInput").value="";document.getElementById("dateInput").value="";document.getElementById("taskGoldInput").value="10";document.getElementById("rewardInput").value="";document.getElementById("rewardPriceInput").value="0";editIndex=-1}
+        function showCustomAlert(t,m,e=false){document.getElementById("alertTitle").innerText=t;document.getElementById("alertBody").innerHTML=m;let b=document.getElementById("alertButton");b.className=e?"alert-btn error-color":"alert-btn";b.innerText=e?"Entendido":"¡Genial! 🪙";document.getElementById("customAlertModal").style.display="flex"}
+        function closeAlertModal(){document.getElementById("customAlertModal").style.display="none"}
+        function addTask(){
+            let text=document.getElementById("taskInput").value.trim(),date=document.getElementById("dateInput").value,rewardGold=parseInt(document.getElementById("taskGoldInput").value)||0;if(text==="")return;
+            let formattedDate="Sin fecha límite";if(date){let p=date.split("-");formattedDate="Entrega: "+p[2]+"/"+p[1]+"/"+p[0]}
+            let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+            if(editIndex>-1){tasks[editIndex]={text:text,date:formattedDate,gold:rewardGold}}else{tasks.push({text:text,date:formattedDate,gold:rewardGold})}
+            localStorage.setItem("tasks",JSON.stringify(tasks));closeModal('taskModal');renderTasks();
+        }
+        function openEditTask(index){
+            let tasks=JSON.parse(localStorage.getItem("tasks"))||[],task=tasks[index];if(!task)return;editIndex=index;
+            document.getElementById("taskModalTitle").innerText="Editar Tarea ✏️";document.getElementById("taskInput").value=task.text;document.getElementById("taskGoldInput").value=task.gold;
+            if(task.date&&!task.date.includes("Sin")){let p=task.date.replace("Entrega: ","").split("/");document.getElementById("dateInput").value=p[2]+"-"+p[1]+"-"+p[0]}
+            document.getElementById("taskModal").style.display="flex";
+        }
+        function completeTask(index,element,rewardGold){
+            element.classList.add("checked-box");
+            setTimeout(()=>{
+                gold+=rewardGold;updateGoldDisplay();let tasks=JSON.parse(localStorage.getItem("tasks"))||[];let name=tasks[index]?tasks[index].text:"Tarea";
+                tasks.splice(index,1);localStorage.setItem("tasks",JSON.stringify(tasks));renderTasks();
+                showCustomAlert("¡Enhorabuena! 🎉","Has completado:<br><strong>\""+name+"\"</strong><br><br><img class=\"gold-icon-inline\" src=\"https://flaticon.com\"><strong>+"+rewardGold+" monedas</strong>");
+            },600);
+        }
+        function renderTasks(){
+            let list=document.getElementById("taskList");list.innerHTML="";let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+            tasks.forEach((task,index)=>{
+                let li=document.createElement("li");
+                li.innerHTML='<div class="tick-box" onclick="completeTask('+index+', this, '+task.gold+')"></div><div class="item-info"><div class="item-header"><span class="item-text">'+task.text+'</span><button class="edit-inline-btn" onclick="openEditTask('+index+')">✏️</button></div><span class="item-subtext">📅 '+task.date+' | <img class="gold-icon-inline" src="https://flaticon.com">+'+task.gold+'</span></div>';
+                list.appendChild(li);
+            });
+        }
+        function addReward(){
+            let text=document.getElementById("rewardInput").value.trim(),price=parseInt(document.getElementById("rewardPriceInput").value)||0;if(text==="")return;
+            let rewards=JSON.parse(localStorage.getItem("rewards"))||[];
+            if(editIndex>-1){rewards[editIndex]={text:text,price:price}}else{rewards.push({text:text,price:price})}
+            localStorage.setItem("rewards",JSON.stringify(rewards));closeModal('rewardModal');renderRewards();
+        }
+        function openEditReward(index){
+            let rewards=JSON.parse(localStorage.getItem("rewards"))||[],reward=rewards[index];if(!reward)return;editIndex=index;
+            document.getElementById("rewardModalTitle").innerText="Editar Premio ✏️";document.getElementById("rewardInput").value=reward.text;document.getElementById("rewardPriceInput").value=reward.price;document.getElementById("rewardModal").style.display="flex";
+        }
+        function claimReward(index,price){
+            let rewards=JSON.parse(localStorage.getItem("rewards"))||[];let name=rewards[index]?rewards[index].text:"Premio";
+            if(gold>=price){gold-=price;updateGoldDisplay();showCustomAlert("¡Desbloqueado! 🎁","Has comprado:<br><strong>\""+name+"\"</strong><br><br>por <img class=\"gold-icon-inline\" src=\"https://flaticon.com\"><strong>"+price+" monedas</strong>")}
+            else{showCustomAlert("Oro Insuficiente ❌","Necesitas más monedas.",true)}
+        }
+        function deleteReward(index){let rewards=JSON.parse(localStorage.getItem("rewards"))||[];rewards.splice(index,1);localStorage.setItem("rewards",JSON.stringify(rewards));renderRewards()}
+        function renderRewards(){
+            let list=document.getElementById("rewardList");list.innerHTML="";let rewards=JSON.parse(localStorage.getItem("rewards"))||[];
+            rewards.forEach((reward,index)=>{
+                let li=document.createElement("li");
+                li.innerHTML='<div class="item-info"><div class="item-header"><span class="item-text">🎁 '+reward.text+'</span><button class="edit-inline-btn" onclick="openEditReward('+index+')">✏️</button></div><span class="item-subtext"><img class="gold-icon-inline" src="https://flaticon.com">Costo: '+reward.price+'</span></div><div class="reward-actions"><button class="btn-action btn-claim" onclick="claimReward('+index+','+reward.price+')">Reclamar</button><button class="btn-action btn-delete" onclick="deleteReward('+index+')">X</button></div>';
+                list.appendChild(li);
+            });
+        }
+        if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}
+    </script>
+    </body>
+    </html>
+    

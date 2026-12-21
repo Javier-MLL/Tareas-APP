@@ -1,0 +1,16 @@
+{
+  "name": "Lista de Tareas-Javi PWA",
+  "short_name": "Lista de Tareas-Javi",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f9f9f9",
+  "theme_color": "#4CAF50",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/128/4472/4472515.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
